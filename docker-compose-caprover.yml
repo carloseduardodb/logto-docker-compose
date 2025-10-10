@@ -1,0 +1,38 @@
+version: "3.8"
+
+services:
+  $$cap_appname-postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=logto
+      - POSTGRES_USER=logto
+      - POSTGRES_PASSWORD=logto_prod_2024
+    volumes:
+      - $$cap_appname-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - $$cap_appname-network
+
+  $$cap_appname:
+    image: svhd/logto:latest
+    environment:
+      - TRUST_PROXY_HEADER=1
+      - DB_URL=postgres://logto:logto_prod_2024@$$cap_appname-postgres:5432/logto
+      - ENDPOINT=https://$$cap_appname.$$cap_root_domain
+      - ADMIN_ENDPOINT=https://$$cap_appname-admin.$$cap_root_domain
+      - NODE_ENV=production
+    volumes:
+      - $$cap_appname-data:/etc/logto
+    restart: unless-stopped
+    depends_on:
+      - $$cap_appname-postgres
+    entrypoint: ["/bin/sh", "-c", "npm run cli db seed -- --swe && npm run start"]
+    caproverExtra:
+      containerHttpPort: 3001
+
+volumes:
+  $$cap_appname-data:
+  $$cap_appname-postgres-data:
+
+networks:
+  $$cap_appname-network:
